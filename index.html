@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ソフトテニス採点票</title>
+<meta name="claude:search" content="ソフトテニスのダブルス・シングルス採点票をそのまま画面にしたスコアシートWebアプリ。ペアのボタンをタップするとポイントが○×で記入され、ゲームカウント、サービス、チェンジサイズ、ファイナルゲームを自動判定します。青い罫線の公式採点票風レイアウトで、警告・タイム・勝者サイン欄も入力できます。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5f9e">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="採点票">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0c1b27);--paper:light-dark(#fff,#13283a);--line:light-dark(#1d8fd6,#4fb0ec);--thin:light-dark(#9fd0ef,#2c5a7a);--ink:light-dark(#10202c,#e8f1f7);--sub:light-dark(#1d8fd6,#7cc4f2);--band:light-dark(#0b5f9e,#081521);--acc:light-dark(#d6332a,#ff6b5e);--soft:light-dark(#e6f3fc,#1b3850)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--paper);min-height:44px;padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(clamp(12px,3vw,28px),env(safe-area-inset-right)) 14px max(clamp(12px,3vw,28px),env(safe-area-inset-left))}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+header h1{font-size:clamp(22px,3vw,30px);line-height:1.05;margin:0;flex:1 1 auto}
+header nav{display:flex;flex-wrap:wrap;gap:8px}
+header button{background:transparent;color:#fff;border-color:#ffffff88}
+</style>
+<header><div class="in">
+<h1>ソフトテニス採点票</h1>
+<nav>
+<button id="bNew">新しい試合</button>
+<button id="bSet">試合設定</button>
+<button id="bHist">履歴</button>
+<button id="bCopy">結果をコピー</button>
+</nav>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px clamp(8px,2vw,24px) 150px}
+.sheet{background:var(--paper);min-width:880px;padding:16px 18px 20px;border-radius:6px;box-shadow:0 1px 3px #0002}
+.cap{color:var(--sub);text-align:center;font-weight:700;margin:0 0 6px;letter-spacing:.05em}
+.g{border:2px solid var(--line);display:grid}
+.g>*{border:1px solid var(--line);margin:-.5px;padding:2px 6px;min-height:34px;display:flex;align-items:center;gap:6px}
+.lb{color:var(--sub);font-size:13px;white-space:nowrap}
+.g input{border:0;background:transparent;width:100%;font-size:17px;padding:2px 4px;border-radius:4px}
+.g input:hover{background:var(--soft)}
+.hd{grid-template-columns:1.2fr 1fr 1.3fr 1.3fr}
+.hd .two{display:grid;grid-template-columns:auto 1fr;gap:0 4px;align-items:center}
+.t input{width:5.5em}
+</style>
+<main>
+<div class="scroll"><div class="sheet" id="sheet">
+<p class="cap">ダブルス・シングルス採点票</p>
+<div class="g hd">
+<div><span class="lb">種別</span><input data-k="info.kind"><select data-k="info.sex" aria-label="男女" style="border:1px solid var(--thin);border-radius:4px;min-height:30px;background:transparent"><option value=""></option><option>男</option><option>女</option></select></div>
+<div><span class="lb">第</span><input data-k="info.court" style="text-align:center" aria-label="コート番号"><span class="lb">コート</span></div>
+<div><span class="lb">正審</span><input data-k="info.ump"></div>
+<div><span class="lb">副審</span><input data-k="info.sub"></div>
+<div><span class="lb">第</span><input data-k="info.round" style="text-align:center" aria-label="回戦"><span class="lb">回戦</span></div>
+<div class="two t"><span class="lb">開始</span><input data-k="info.start" placeholder="00:00" inputmode="numeric"><span class="lb">終了</span><input data-k="info.end" placeholder="00:00" inputmode="numeric"></div>
+<div><span class="lb">線審</span><input data-k="info.line1"></div>
+<div><span class="lb">線審</span><input data-k="info.line2"></div>
+</div>
+
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);border:2px solid var(--line);border-top:0}
+.side{display:grid;grid-template-columns:34px 30px 1fr;grid-template-rows:auto 1fr 1fr auto}
+.side>*{border:1px solid var(--line);margin:-.5px;display:flex;align-items:center;padding:2px 6px}
+.side .top{grid-column:1/-1;display:grid;grid-template-columns:auto 60px auto 1fr;padding:0}
+.side .top>*{border-right:1px solid var(--line);padding:4px 6px;display:flex;align-items:center}
+.side input{border:0;background:transparent;width:100%;font-size:18px;padding:4px}
+.side .nm input{font-size:21px;text-align:center;letter-spacing:.2em}
+.vt{grid-row:2/4;writing-mode:vertical-rl;color:var(--sub);font-size:13px;justify-content:center}
+.sdb{grid-column:1/-1;padding:0!important}
+.sdb button{min-height:30px;border:0;border-radius:99px;font-size:13px;color:var(--sub);background:transparent;margin:3px}
+.sdb button[aria-pressed=true]{outline:2px solid var(--acc);color:var(--acc);font-weight:700}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;border-inline:2px solid var(--line)}
+.mid .lb{margin-top:4px}
+#score{font-size:40px;font-weight:700;display:flex;gap:10px;align-items:center;flex:1}
+.ci{display:inline-grid;place-items:center;border:2px solid currentColor;border-radius:50%;min-width:1.35em;height:1.35em;line-height:1;padding:0 .1em}
+</style>
+<div class="pl">
+<div class="side" id="sideL"></div>
+<div class="mid"><span class="lb">（スコア）</span><div id="score"></div></div>
+<div class="side" id="sideR"></div>
+</div>
+
+<style>
+#games{border:2px solid var(--line);border-top:0}
+.row{display:grid;grid-template-columns:46px minmax(0,1fr) 150px 46px minmax(0,1fr);border-top:2px solid var(--line)}
+.row:first-child{border-top:0}
+.sr{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--sub);font-size:14px;border-right:1px solid var(--line)}
+.sr .ci{border-width:1.5px;font-weight:700;color:var(--ink)}
+.cells{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));border-right:1px solid var(--line)}
+.cells i{font-style:normal;border-right:1px solid var(--thin);border-bottom:1px solid var(--thin);height:26px;display:grid;place-items:center;font-size:19px;line-height:1}
+.cells i:nth-child(2n){border-right-color:var(--line)}
+.fin .cells i.sv{background:var(--soft)}
+.ctr{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;border-inline:2px solid var(--line);border-right-width:2px}
+.ctr small{color:var(--sub);font-size:14px}
+.row.now{box-shadow:inset 4px 0 0 var(--acc)}
+.row.off{opacity:.45}
+</style>
+<div id="games"></div>
+
+<style>
+.ft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:2px solid var(--line);border-top:0}
+.half{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) minmax(0,1.5fr)}
+.half>*{border:1px solid var(--line);margin:-.5px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.half .wt{grid-column:1/5;justify-content:flex-start;flex-wrap:nowrap}
+.half .wt input{border:0;background:transparent;width:100%;padding:4px}
+.tg{min-height:36px;min-width:44px;border:0;background:transparent;color:var(--sub);font-weight:700;padding:0 6px}
+.tg[aria-pressed=true]{color:var(--acc);outline:2px solid var(--acc);border-radius:99px}
+.tm{grid-row:1/3;grid-column:5;flex-direction:column;align-items:stretch!important}
+.tm div{display:flex;align-items:center;gap:4px;justify-content:center}
+.sg{display:grid;grid-template-columns:auto 1.4fr auto .6fr auto 1fr auto 1fr auto 1fr;border:2px solid var(--line);border-top:0}
+.sg>*{border:1px solid var(--line);margin:-.5px;padding:4px 6px;display:flex;align-items:center;min-height:44px}
+.sg input{border:0;background:transparent;width:100%;font-size:18px;padding:4px}
+.org{text-align:center;color:var(--sub);font-size:13px;margin:8px 0 0}
+</style>
+<div class="ft"><div class="half" id="ftL"></div><div class="half" id="ftR"></div></div>
+<div class="sg">
+<span class="lb">勝者サイン</span><input data-k="sign.winner">
+<span class="lb">勝者No.</span><b id="winNo" style="justify-content:center;font-size:20px"></b>
+<span class="lb">進行</span><input data-k="sign.prog">
+<span class="lb">点検</span><input data-k="sign.check">
+<span class="lb">記録</span><input data-k="sign.rec">
+</div>
+<p class="org">日本ソフトテニス連盟の採点票様式・記入の仕方を参考にした入力用アプリです</p>
+</div></div>
+</main>
+
+<style>
+.bar{position:fixed;inset:auto 0 0 0;background:var(--paper);border-top:3px solid var(--line);padding:10px clamp(8px,2vw,24px) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0002}
+.bar .in{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.pt{min-height:72px;font-size:19px;font-weight:700;background:var(--line);color:#fff;border:0;line-height:1.2;padding:6px}
+.pt small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.pt:disabled{opacity:.4}
+.st{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px}
+.st b{font-size:20px}
+.st .hint{color:var(--acc);font-weight:700;font-size:15px;min-height:1.4em}
+.st .row2{display:flex;gap:8px;align-items:center;font-size:14px}
+#stSub{display:block;line-height:1.3}
+.st button{min-height:36px}
+@media(max-width:600px){.pt{font-size:16px;min-height:64px}.st b{font-size:16px}.st .hint{font-size:13px}}
+</style>
+<div class="bar"><div class="in">
+<button class="pt" id="pL"></button>
+<div class="st"><b id="stMain"></b><span class="row2" id="stSub"></span><span class="hint" id="stHint"></span><span class="row2"><button id="bUndo">↶ 取り消し</button></span></div>
+<button class="pt" id="pR"></button>
+</div></div>
+
+<style>
+.ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}
+.dlg{background:var(--paper);border-radius:10px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.dlg h2{margin:0 0 12px;font-size:22px}
+.dlg label{display:block;margin:12px 0 4px;font-weight:700}
+.dlg select,.dlg input{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--paper)}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.dlg .pri{background:var(--line);color:#fff;border:0}
+.dlg p{font-size:14px;color:var(--sub);margin:4px 0}
+.hl{list-style:none;padding:0;margin:0}
+.hl li{border-bottom:1px solid var(--thin);padding:8px 0;display:flex;gap:8px;align-items:center}
+.hl li span{flex:1}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;border-radius:8px;display:none;z-index:10}
+</style>
+<div class="ov" id="ovSet"><div class="dlg">
+<h2>試合設定</h2>
+<label for="fType">種目</label>
+<select id="fType"><option value="D">ダブルス</option><option value="S">シングルス</option></select>
+<label for="fN">ゲーム数</label>
+<select id="fN"><option value="1">ファイナルゲームのみ</option><option value="3">3ゲームマッチ</option><option value="5">5ゲームマッチ</option><option value="7">7ゲームマッチ</option><option value="9">9ゲームマッチ</option></select>
+<label for="fFirst">第1ゲームのサーバー（S）</label>
+<select id="fFirst"><option value="L">左側（採点票の左）</option><option value="R">右側（採点票の右）</option></select>
+<p>ポイント記入後にゲーム数・サーバーを変えると、記録はそのまま再計算されます。</p>
+<div class="acts"><button id="sCancel">閉じる</button><button class="pri" id="sOk">保存</button></div>
+</div></div>
+<div class="ov" id="ovHist"><div class="dlg">
+<h2>試合の履歴</h2>
+<p>このブラウザに保存されています。</p>
+<ul class="hl" id="hList"></ul>
+<div class="acts"><button id="hClose">閉じる</button></div>
+</div></div>
+<div class="ov" id="ovConf"><div class="dlg">
+<h2 id="cT"></h2><p id="cM"></p>
+<div class="acts"><button id="cNo">キャンセル</button><button class="pri" id="cYes">OK</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+const KEY='stScore.v2';
+const op=s=>s==='L'?'R':'L';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const circ=n=>'①②③④⑤⑥⑦⑧⑨'[n-1]||n;
+const blank=()=>({id:Date.now().toString(36),created:new Date().toLocaleString('ja-JP'),n:7,type:'D',first:'L',side:'',fs:6,
+ info:{kind:'',sex:'',round:'',court:'',start:'',end:'',ump:'',sub:'',line1:'',line2:''},
+ L:{no:'',team:'',a:'',b:''},R:{no:'',team:'',a:'',b:''},log:[],
+ warn:{L:[0,0,0],R:[0,0,0]},note:{L:'',R:''},time:{L:[[0,0],[0,0]],R:[[0,0],[0,0]]},
+ sign:{winner:'',prog:'',check:'',rec:''}});
+
+let db={cur:null,hist:[]};
+try{const t=JSON.parse(localStorage.getItem(KEY));if(t&&t.cur)db=t}catch(e){}
+let fresh=false;if(!db.cur||db.cur.sample){db.cur=blank();fresh=true}
+let S=db.cur;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1800)};
+
+function play(){const n=S.n,half=(n-1)/2;let gl=0,gr=0,cur=null,done=null;const games=[];
+ for(const p of S.log){if(done)break;
+  if(!cur){cur={l:0,r:0,pts:[],fin:gl===half&&gr===half,g:games.length};games.push(cur)}
+  cur.pts.push(p);p==='L'?cur.l++:cur.r++;
+  const t=cur.fin?7:4;
+  if((cur.l>=t||cur.r>=t)&&Math.abs(cur.l-cur.r)>=2){cur.w=cur.l>cur.r?'L':'R';cur.w==='L'?gl++:gr++;cur=null;if(gl>half||gr>half)done=gl>gr?'L':'R'}}
+ return{games,gl,gr,done,cur}}
+const gSrv=g=>g%2===0?S.first:op(S.first);
+const nm=s=>{const p=S[s];return S.type==='S'?(p.a||(s==='L'?'左':'右')):[p.a,p.b].filter(Boolean).map(x=>x.split(/\s/)[0]).join('・')||(s==='L'?'左ペア':'右ペア')};
+
+function get(k){return k.split('.').reduce((o,x)=>o?.[x],S)}
+function set(k,v){const a=k.split('.');const l=a.pop();a.reduce((o,x)=>o[x],S)[l]=v}
+
+function sideHTML(s){const d=S.type==='D';
+ return `<div class="top"><span class="lb">No</span><span><input data-k="${s}.no" style="text-align:center" aria-label="No"></span><span class="lb">所属</span><span><input data-k="${s}.team" aria-label="所属"></span></div>
+ <span class="vt">プレーヤー</span><span class="lb">A</span><span class="nm"><input data-k="${s}.a" aria-label="プレーヤーA"></span>
+ <span class="lb">${d?'B':''}</span><span class="nm"><input data-k="${s}.b" aria-label="プレーヤーB" ${d?'':'disabled'}></span>
+ <span class="sdb"><button data-side="${s}" aria-pressed="${S.side===s}">サイド</button></span>`}
+function footHTML(s){const w=S.warn[s],t=S.time[s];
+ return `<span class="lb">（警告）</span>${['Y','Y','R'].map((x,i)=>`<button class="tg" data-w="${s}${i}" aria-pressed="${!!w[i]}">${x}</button>`).join('')}
+ <span class="tm"><span class="lb">タイム</span>${['A','B'].map((p,i)=>`<div><span class="lb">${p}</span>${[0,1].map(j=>`<button class="tg" data-t="${s}${i}${j}" aria-pressed="${!!t[i][j]}">5</button>`).join('<span class="lb">・</span>')}</div>`).join('')}</span>
+ <span class="wt"><span class="lb">該当事項</span><input data-k="note.${s}"></span>`}
+function staticRender(){
+ $('sideL').innerHTML=sideHTML('L');$('sideR').innerHTML=sideHTML('R');
+ $('ftR').innerHTML=footHTML('R');$('ftL').innerHTML=footHTML('L');
+ for(const el of document.querySelectorAll('[data-k]'))el.value=get(el.dataset.k)??'';
+}
+function cellsHTML(g,s,lines,fin){let h='';const tot=lines*14;
+ for(let i=0;i<tot;i++){const p=g?g.pts[i]:null;const sv=fin&&(Math.floor(i/2)%2===1);
+  h+=`<i class="${sv?'sv':''}">${p?(p===s?'○':'×'):''}</i>`}
+ return `<div class="cells">${h}</div>`}
+function liveRender(){const r=play(),n=S.n;
+ let h='';
+ for(let row=0;row<n;row++){const fin=row===n-1;const g=r.games.find(x=>x.g===row);
+  const lines=Math.max(fin?3:2,g?Math.ceil(g.pts.length/14):0);
+  const sv=gSrv(row);const isNow=g&&!g.w&&!r.done;
+  const srH=s=>`<span class="sr">${['S','R'].map(x=>(x==='S')===(sv===s)?`<span class="ci">${x}</span>`:x).join(' ')}</span>`;
+  const sc=g?[g.l,g.r]:['',''];
+  const num=v=>v===''?'':v;
+  const ctr=`<span class="ctr">${g&&g.w==='L'?`<span class="ci">${sc[0]}</span>`:num(sc[0])}<small>-${fin?'Ⓕ':circ(row+1)}-</small>${g&&g.w==='R'?`<span class="ci">${sc[1]}</span>`:num(sc[1])}</span>`;
+  const off=!g&&r.done;
+  h+=`<div class="row${fin?' fin':''}${isNow?' now':''}${off?' off':''}">${srH('L')}${cellsHTML(g,'L',lines,fin)}${ctr}${srH('R')}${cellsHTML(g,'R',lines,fin)}</div>`}
+ $('games').innerHTML=h;
+ const c=(v,w)=>w?`<span class="ci">${v}</span>`:v;
+ $('score').innerHTML=`${c(r.gl,r.done==='L')}<span>−</span>${c(r.gr,r.done==='R')}`;
+ $('winNo').textContent=r.done?S[r.done].no:'';
+ bar(r)}
+function bar(r){const pL=$('pL'),pR=$('pR');
+ pL.innerHTML=`${esc(nm('L'))}<small>のポイント（←）</small>`;pR.innerHTML=`${esc(nm('R'))}<small>のポイント（→）</small>`;
+ pL.disabled=pR.disabled=!!r.done;$('bUndo').disabled=!S.log.length;
+ let main,sub='',hint='';
+ if(r.done){main=`試合終了 ${r.gl}−${r.gr}`;sub=`勝者：${esc(nm(r.done))}`;hint='終了時刻・勝者サインを記入してください'}
+ else{const g=r.cur,gi=g?g.g:r.games.length,fin=gi===S.n-1;let sv=gSrv(gi);const t=g?g.pts.length:0;
+  if(fin)sv=Math.floor(t/2)%2===0?gSrv(gi):op(gSrv(gi));
+  const l=g?g.l:0,rr=g?g.r:0;const call=sv==='L'?`${l}−${rr}`:`${rr}−${l}`;
+  main=`${fin?'ファイナルゲーム':`第${gi+1}ゲーム`}　${l}−${rr}`;
+  sub=`サーバー <b>${esc(nm(sv))}</b>　コール ${call}`;
+  const dz=fin?6:3;
+  if(l>=dz&&l===rr)hint='デュース';else if(Math.min(l,rr)>=dz&&Math.abs(l-rr)===1)hint='アドバンテージ'+((l>rr?'L':'R')===sv?'サーバー':'レシーバー');
+  if(!g&&r.games.length){const prev=r.games.length;hint=['チェンジサービス',prev%2===1?'チェンジサイズ':''].filter(Boolean).join('・')}
+  if(g&&fin&&t>0){const a=[];if(t%2===0)a.push('サービス交代');if(t>=2&&(t-2)%4===0)a.push('チェンジサイズ');if(a.length)hint=[hint,...a].filter(Boolean).join('・')}
+  else if(g&&!fin&&S.type==='D'&&t>0&&t%2===0&&!hint)hint='サーバーはパートナーと交代';
+ }
+ $('stMain').textContent=main;$('stSub').innerHTML=sub;$('stHint').textContent=hint}
+function point(s){const r=play();if(r.done)return;
+ if(S.sample){delete S.sample}
+ S.log.push(s);const r2=play();
+ save();liveRender()}
+const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function undo(){if(!S.log.length)return;S.log.pop();save();liveRender()}
+
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;set(k,e.target.value);save();if(/^[LR]\./.test(k))bar(play())});
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(k){set(k,e.target.value);save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.side){S.side=S.side===b.dataset.side?'':b.dataset.side;save();staticRender();return}
+ if(b.dataset.w){const[s,i]=b.dataset.w;S.warn[s][i]=S.warn[s][i]?0:1;b.setAttribute('aria-pressed',!!S.warn[s][i]);save();return}
+ if(b.dataset.t){const[s,i,j]=b.dataset.t;S.time[s][i][j]=S.time[s][i][j]?0:1;b.setAttribute('aria-pressed',!!S.time[s][i][j]);save();return}});
+$('pL').onclick=()=>point('L');$('pR').onclick=()=>point('R');$('bUndo').onclick=undo;
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea')||document.querySelector('.ov.on'))return;
+ if(e.key==='ArrowLeft'){e.preventDefault();point('L')}else if(e.key==='ArrowRight'){e.preventDefault();point('R')}
+ else if(e.key==='Backspace'||(e.key==='z'&&(e.ctrlKey||e.metaKey))){e.preventDefault();undo()}});
+
+const open=id=>$(id).classList.add('on'),close=id=>$(id).classList.remove('on');
+function confirmBox(t,m,f){$('cT').textContent=t;$('cM').textContent=m;$('cYes').onclick=()=>{close('ovConf');f()};open('ovConf')}
+$('cNo').onclick=()=>close('ovConf');
+function openSet(){$('fType').value=S.type;$('fN').value=S.n;$('fFirst').value=S.first;open('ovSet')}
+$('bSet').onclick=openSet;$('sCancel').onclick=()=>close('ovSet');
+$('sOk').onclick=()=>{S.type=$('fType').value;S.n=+$('fN').value;S.first=$('fFirst').value;save();close('ovSet');staticRender();liveRender()};
+$('bNew').onclick=()=>confirmBox('新しい試合を始めますか？','いまの採点票は履歴に保存されます。',()=>{
+ if(!S.sample&&(S.log.length||S.L.a||S.R.a))db.hist.unshift(S);db.hist=db.hist.slice(0,100);
+ S=db.cur=blank();
+ save();staticRender();liveRender();openSet()});
+function label(m){return `${m.created}　${esc(m.L.team||'')} ${esc(m.L.a||'')} 対 ${esc(m.R.team||'')} ${esc(m.R.a||'')}`}
+$('bHist').onclick=()=>{const ul=$('hList');
+ ul.innerHTML=db.hist.length?db.hist.map((m,i)=>`<li><span>${label(m)}</span><button data-o="${i}">開く</button></li>`).join(''):'<li><span>まだ履歴はありません</span></li>';open('ovHist')};
+$('hClose').onclick=()=>close('ovHist');
+$('hList').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const i=+b.dataset.o;const m=db.hist.splice(i,1)[0];
+ if(!S.sample&&(S.log.length||S.L.a||S.R.a))db.hist.unshift(S);S=db.cur=m;save();close('ovHist');staticRender();liveRender()};
+$('bCopy').onclick=async()=>{const r=play();const i=S.info;
+ const lines=[`【${S.type==='D'?'ダブルス':'シングルス'} ${S.n}ゲームマッチ】${i.kind}${i.sex} 第${i.round}回戦 第${i.court}コート ${i.start}〜${i.end}`,
+ `左：No.${S.L.no} ${S.L.team} ${S.L.a}${S.type==='D'?'・'+S.L.b:''}`,`右：No.${S.R.no} ${S.R.team} ${S.R.a}${S.type==='D'?'・'+S.R.b:''}`,
+ `スコア ${r.gl}−${r.gr}${r.done?'　勝者：'+(r.done==='L'?'左':'右'):'（試合中）'}`,
+ ...r.games.map(g=>`${g.fin?'F':g.g+1}G  ${g.l}−${g.r}  ${g.pts.map(p=>p==='L'?'○':'×').join('')}`),
+ `正審 ${i.ump}　副審 ${i.sub}`];
+ try{await navigator.clipboard.writeText(lines.join('\n'));toast('結果をコピーしました')}catch(e){toast('コピーできませんでした')}};
+
+staticRender();liveRender();if(fresh)openSet();
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>

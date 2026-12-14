@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="採点票">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Oswald:wght@700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0c1b27);--paper:light-dark(#fff,#13283a);--line:light-dark(#1d8fd6,#4fb0ec);--thin:light-dark(#9fd0ef,#2c5a7a);--ink:light-dark(#10202c,#e8f1f7);--sub:light-dark(#1d8fd6,#7cc4f2);--band:light-dark(#0b5f9e,#081521);--acc:light-dark(#d6332a,#ff6b5e);--soft:light-dark(#e6f3fc,#1b3850)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -40,6 +40,7 @@ header button{background:transparent;color:#fff;border-color:#ffffff88}
 <h1>ソフトテニス採点票</h1>
 <nav>
 <button id="bNew">新しい試合</button>
+<button id="bSb">スコアボード</button>
 <button id="bSet">試合設定</button>
 <button id="bHist">履歴</button>
 <button id="bCopy">結果をコピー</button>
@@ -161,6 +162,44 @@ main{max-width:1240px;margin:auto;padding:16px clamp(8px,2vw,24px) 150px}
 </div></div>
 
 <style>
+.sb{position:fixed;inset:0;z-index:8;background:#0a1a2e;color:#fff;display:none;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));user-select:none;-webkit-user-select:none}
+.sb.on{display:flex}
+.sbtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sbtop button{background:#ffffff14;color:#fff;border-color:#ffffff55;min-height:40px}
+.sbtop b{flex:1;text-align:center;font-size:clamp(16px,3.4vh,24px)}
+.stand{flex:1;display:flex;align-items:stretch;justify-content:center;gap:1.6vw;padding:5vh 3vw 9vh;margin:1vh 0;background:#1f63c9;border-radius:10px;position:relative}
+.stand::before{content:"";position:absolute;left:3vw;right:3vw;top:1.2vh;height:5vh;background:radial-gradient(circle at 50% 55%,transparent 38%,#d9e3ee 40%,#d9e3ee 52%,transparent 54%) 0 0/3.2vh 100% repeat-x;opacity:.9}
+.stand.sw{flex-direction:row-reverse}
+.cd{background:#111;color:#fff;border:0;border-radius:8px;box-shadow:0 6px 0 #000a,inset 0 -3px 0 #333;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:0;min-height:0}
+.cd b{font-family:Oswald,Impact,"Arial Narrow",sans-serif;font-weight:700;line-height:1;display:block}
+.big{flex:1 1 0;max-width:36vw}
+.big b{font-size:min(50vh,25vw)}
+.sm{flex:0 0 auto;width:min(16vw,26vh);align-self:center;height:62%}
+.sm b{font-size:min(30vh,13vw)}
+.cd em{font-style:normal;font-size:clamp(13px,3.4vh,22px);opacity:.9;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1vh}
+.srv{position:absolute;top:1.4vh;left:1.4vh;background:#ffd21f;color:#111;border-radius:99px;font-weight:700;font-size:clamp(12px,2.8vh,18px);padding:.15em .6em;visibility:hidden}
+.cd.s .srv{visibility:visible}
+.sm.w{box-shadow:0 0 0 4px #ffd21f,0 6px 0 #000a}
+.big:active{transform:translateY(2px)}
+.flip b{animation:fl .28s ease-out}
+@keyframes fl{0%{transform:perspective(600px) rotateX(-80deg);opacity:.2}100%{transform:none;opacity:1}}
+.sbh{text-align:center;font-weight:700;font-size:clamp(16px,4.2vh,28px);min-height:1.4em;color:#ffd21f}
+.sbn{text-align:center;font-size:clamp(12px,2.6vh,15px);opacity:.75}
+@media (orientation:portrait){.sbtop b{order:-1;flex-basis:100%}.sbtop button{flex:1}.stand{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr 2fr;gap:2vh 3vw;padding:6vh 4vw 3vh}.big{max-width:none;grid-column:1/-1}.big b{font-size:min(22vh,40vw)}.sm{width:auto;height:auto;align-self:stretch}.sm b{font-size:min(12vh,22vw)}#sbPL{order:0}#sbGL{order:1}#sbGR{order:2}#sbPR{order:3}.stand.sw #sbPL{order:3}.stand.sw #sbPR{order:0}.stand.sw #sbGL{order:2}.stand.sw #sbGR{order:1}}
+</style>
+<div class="sb" id="sb" role="dialog" aria-label="スコアボード">
+<div class="sbtop"><button id="sbX">採点票へ</button><b id="sbG"></b><button id="sbSw">左右入替</button><button id="sbU">↶ 取り消し</button></div>
+<div class="stand" id="sbStand">
+<button class="cd big" id="sbPL" aria-label="左のポイント"><span class="srv">S</span><b>0</b><em></em></button>
+<div class="cd sm" id="sbGL"><b>0</b></div>
+<div class="cd sm" id="sbGR"><b>0</b></div>
+<button class="cd big" id="sbPR" aria-label="右のポイント"><span class="srv">S</span><b>0</b><em></em></button>
+</div>
+<div class="sbh" id="sbH"></div>
+<div class="sbn">大きいカードをタップでポイント ／ 中央はゲーム数</div>
+</div>
+
+<style>
 .ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .ov.on{display:flex}
 .dlg{background:var(--paper);border-radius:10px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:20px}
@@ -183,6 +222,7 @@ main{max-width:1240px;margin:auto;padding:16px clamp(8px,2vw,24px) 150px}
 <select id="fN"><option value="1">ファイナルゲームのみ</option><option value="3">3ゲームマッチ</option><option value="5">5ゲームマッチ</option><option value="7">7ゲームマッチ</option><option value="9">9ゲームマッチ</option></select>
 <label for="fFirst">第1ゲームのサーバー（S）</label>
 <select id="fFirst"><option value="L">左側（採点票の左）</option><option value="R">右側（採点票の右）</option></select>
+<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="fAuto" style="width:22px;min-height:22px"> 横向きにしたら自動でスコアボード表示</label>
 <p>ポイント記入後にゲーム数・サーバーを変えると、記録はそのまま再計算されます。</p>
 <div class="acts"><button id="sCancel">閉じる</button><button class="pri" id="sOk">保存</button></div>
 </div></div>
@@ -281,7 +321,7 @@ function bar(r){const pL=$('pL'),pR=$('pR');
   if(g&&fin&&t>0){const a=[];if(t%2===0)a.push('サービス交代');if(t>=2&&(t-2)%4===0)a.push('チェンジサイズ');if(a.length)hint=[hint,...a].filter(Boolean).join('・')}
   else if(g&&!fin&&S.type==='D'&&t>0&&t%2===0&&!hint)hint='サーバーはパートナーと交代';
  }
- $('stMain').textContent=main;$('stSub').innerHTML=sub;$('stHint').textContent=hint}
+ $('stMain').textContent=main;$('stSub').innerHTML=sub;$('stHint').textContent=hint;board(r,hint)}
 function point(s){const r=play();if(r.done)return;
  if(S.sample){delete S.sample}
  S.log.push(s);const r2=play();
@@ -303,9 +343,9 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textar
 const open=id=>$(id).classList.add('on'),close=id=>$(id).classList.remove('on');
 function confirmBox(t,m,f){$('cT').textContent=t;$('cM').textContent=m;$('cYes').onclick=()=>{close('ovConf');f()};open('ovConf')}
 $('cNo').onclick=()=>close('ovConf');
-function openSet(){$('fType').value=S.type;$('fN').value=S.n;$('fFirst').value=S.first;open('ovSet')}
+function openSet(){$('fAuto').checked=pref().auto!==false;$('fType').value=S.type;$('fN').value=S.n;$('fFirst').value=S.first;open('ovSet')}
 $('bSet').onclick=openSet;$('sCancel').onclick=()=>close('ovSet');
-$('sOk').onclick=()=>{S.type=$('fType').value;S.n=+$('fN').value;S.first=$('fFirst').value;save();close('ovSet');staticRender();liveRender()};
+$('sOk').onclick=()=>{db.pref=Object.assign(pref(),{auto:$('fAuto').checked});S.type=$('fType').value;S.n=+$('fN').value;S.first=$('fFirst').value;save();close('ovSet');staticRender();liveRender();onMq()};
 $('bNew').onclick=()=>confirmBox('新しい試合を始めますか？','いまの採点票は履歴に保存されます。',()=>{
  if(!S.sample&&(S.log.length||S.L.a||S.R.a))db.hist.unshift(S);db.hist=db.hist.slice(0,100);
  S=db.cur=blank();
@@ -324,7 +364,30 @@ $('bCopy').onclick=async()=>{const r=play();const i=S.info;
  `正審 ${i.ump}　副審 ${i.sub}`];
  try{await navigator.clipboard.writeText(lines.join('\n'));toast('結果をコピーしました')}catch(e){toast('コピーできませんでした')}};
 
-staticRender();liveRender();if(fresh)openSet();
+function pref(){return db.pref||(db.pref={auto:true,sw:false})}
+let wl=null;const last={};
+function setCard(id,v,cls){const el=$(id);const b=el.querySelector('b');const t=String(v);if(b.textContent!==t){b.textContent=t;if(last[id]!==undefined){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}}last[id]=t;if(cls)for(const k in cls)el.classList.toggle(k,cls[k])}
+function board(r,hint){const g=r.cur,gi=g?g.g:r.games.length,fin=gi===S.n-1;let sv=gSrv(gi);const t=g?g.pts.length:0;
+ if(fin)sv=Math.floor(t/2)%2===0?gSrv(gi):op(gSrv(gi));
+ setCard('sbPL',g?g.l:0,{s:!r.done&&sv==='L'});setCard('sbPR',g?g.r:0,{s:!r.done&&sv==='R'});
+ setCard('sbGL',r.gl,{w:r.done==='L'});setCard('sbGR',r.gr,{w:r.done==='R'});
+ $('sbPL').querySelector('em').textContent=nm('L');$('sbPR').querySelector('em').textContent=nm('R');
+ $('sbG').textContent=r.done?`試合終了　勝者 ${nm(r.done)}`:`${fin?'ファイナルゲーム':`第${gi+1}ゲーム`}（${S.n===1?'ファイナルのみ':S.n+'ゲームマッチ'}）`;
+ let h=hint;if(!g&&r.games.length&&!r.done){const pg=r.games[r.games.length-1];h=`${pg.fin?'F':pg.g+1}G ${pg.l}−${pg.r} 取得：${nm(pg.w)}　${hint}`}
+ $('sbH').textContent=r.done?`${r.gl}−${r.gr}　${nm(r.done)} の勝ち`:h;
+ $('sbStand').classList.toggle('sw',!!pref().sw);$('sbU').disabled=!S.log.length}
+async function sbOpen(user){$('sb').classList.add('on');board(play(),$('stHint').textContent);
+ if(user){try{await document.documentElement.requestFullscreen?.()}catch(e){}}
+ try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+function sbClose(){$('sb').classList.remove('on');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}try{wl?.release();wl=null}catch(e){}}
+$('bSb').onclick=()=>sbOpen(true);$('sbX').onclick=sbClose;
+$('sbPL').onclick=()=>point('L');$('sbPR').onclick=()=>point('R');$('sbU').onclick=undo;
+$('sbSw').onclick=()=>{pref().sw=!pref().sw;save();board(play(),$('stHint').textContent)};
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&$('sb').classList.contains('on')){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}});
+const mq=matchMedia('(orientation: landscape) and (pointer: coarse)');
+const onMq=()=>{if(pref().auto===false||document.querySelector('.ov.on'))return;if(mq.matches)sbOpen(false);else sbClose()};
+mq.addEventListener?.('change',onMq);
+staticRender();liveRender();if(fresh)openSet();if(mq.matches&&!fresh)onMq();
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>

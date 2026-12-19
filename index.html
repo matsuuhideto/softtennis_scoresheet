@@ -309,7 +309,7 @@ function bar(r){const pL=$('pL'),pR=$('pR');
  pL.innerHTML=`${esc(nm('L'))}<small>のポイント（←）</small>`;pR.innerHTML=`${esc(nm('R'))}<small>のポイント（→）</small>`;
  pL.disabled=pR.disabled=!!r.done;$('bUndo').disabled=!S.log.length;
  let main,sub='',hint='';
- if(r.done){main=`試合終了 ${r.gl}−${r.gr}`;sub=`勝者：${esc(nm(r.done))}`;hint='終了時刻・勝者サインを記入してください'}
+ if(r.done){main=`試合終了 ${r.gl}−${r.gr}`;sub=`勝者：${esc(nm(r.done))}`}
  else{const g=r.cur,gi=g?g.g:r.games.length,fin=gi===S.n-1;let sv=gSrv(gi);const t=g?g.pts.length:0;
   if(fin)sv=Math.floor(t/2)%2===0?gSrv(gi):op(gSrv(gi));
   const l=g?g.l:0,rr=g?g.r:0;const call=sv==='L'?`${l}−${rr}`:`${rr}−${l}`;
@@ -369,7 +369,7 @@ let wl=null;const last={};
 function setCard(id,v,cls){const el=$(id);const b=el.querySelector('b');const t=String(v);if(b.textContent!==t){b.textContent=t;if(last[id]!==undefined){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}}last[id]=t;if(cls)for(const k in cls)el.classList.toggle(k,cls[k])}
 function board(r,hint){const g=r.cur,gi=g?g.g:r.games.length,fin=gi===S.n-1;let sv=gSrv(gi);const t=g?g.pts.length:0;
  if(fin)sv=Math.floor(t/2)%2===0?gSrv(gi):op(gSrv(gi));
- setCard('sbPL',g?g.l:0,{s:!r.done&&sv==='L'});setCard('sbPR',g?g.r:0,{s:!r.done&&sv==='R'});
+ const lg=g||(r.done?r.games[r.games.length-1]:null);const l=lg?lg.l:0,rr=lg?lg.r:0,dz=fin?6:3,dc=!r.done&&g&&!g.w&&Math.min(l,rr)>=dz;const dL=dc?(l>rr?'A':'D'):l,dR=dc?(rr>l?'A':'D'):rr;setCard('sbPL',dL,{s:!r.done&&sv==='L'});setCard('sbPR',dR,{s:!r.done&&sv==='R'});
  setCard('sbGL',r.gl,{w:r.done==='L'});setCard('sbGR',r.gr,{w:r.done==='R'});
  $('sbPL').querySelector('em').textContent=nm('L');$('sbPR').querySelector('em').textContent=nm('R');
  $('sbG').textContent=r.done?`試合終了　勝者 ${nm(r.done)}`:`${fin?'ファイナルゲーム':`第${gi+1}ゲーム`}（${S.n===1?'ファイナルのみ':S.n+'ゲームマッチ'}）`;

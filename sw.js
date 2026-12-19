@@ -1,6 +1,6 @@
 // ソフトテニス採点票 Service Worker
 // ファイルを更新したら VERSION を上げてください（古いキャッシュが削除されます）
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE = 'st-score-' + VERSION;
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
